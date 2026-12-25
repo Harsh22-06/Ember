@@ -183,5 +183,53 @@ final class EmberCoreTests: XCTestCase {
         XCTAssertEqual(reloaded.soundscapeMode, .brownNoise)
         XCTAssertEqual(reloaded.soundscapeVolume, 0.45, accuracy: 1e-5)
         XCTAssertTrue(reloaded.pausedApps.isEmpty)
+        XCTAssertTrue(reloaded.adaptiveModeEnabled)
+        XCTAssertEqual(reloaded.adaptiveStrength, .balanced)
+    }
+
+    func testAdaptiveSettingsPersistence() {
+        let suiteName = "com.ember.tests.adaptive.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = EmberSettingsStore(userDefaults: defaults)
+        XCTAssertTrue(store.adaptiveModeEnabled)
+        XCTAssertEqual(store.adaptiveStrength, .balanced)
+
+        store.adaptiveModeEnabled = false
+        store.adaptiveStrength = .dynamic
+
+        let reloaded = EmberSettingsStore(userDefaults: defaults)
+        XCTAssertFalse(reloaded.adaptiveModeEnabled)
+        XCTAssertEqual(reloaded.adaptiveStrength, .dynamic)
+    }
+
+    func testRingBufferWrapAroundAndOrder() {
+        var buffer = RingBuffer<Int>(capacity: 4)
+        XCTAssertTrue(buffer.isEmpty)
+        XCTAssertNil(buffer.latest)
+
+        buffer.append(1)
+        buffer.append(2)
+        buffer.append(3)
+        XCTAssertEqual(buffer.elements, [1, 2, 3])
+        XCTAssertEqual(buffer.latest, 3)
+        XCTAssertFalse(buffer.isFull)
+
+        buffer.append(4)
+        XCTAssertTrue(buffer.isFull)
+        XCTAssertEqual(buffer.elements, [1, 2, 3, 4])
+
+        buffer.append(5)
+        buffer.append(6)
+        XCTAssertEqual(buffer.count, 4)
+        XCTAssertEqual(buffer.elements, [3, 4, 5, 6])
+        XCTAssertEqual(buffer[0], 3)
+        XCTAssertEqual(buffer[3], 6)
+        XCTAssertEqual(buffer.latest, 6)
+
+        buffer.removeAll()
+        XCTAssertTrue(buffer.isEmpty)
+        XCTAssertNil(buffer.latest)
     }
 }

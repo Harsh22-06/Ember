@@ -7,6 +7,7 @@ let package = Package(
         .macOS(.v14)
     ],
     products: [
+        .library(name: "EmberCore", targets: ["EmberCore"]),
         .executable(name: "Ember", targets: ["Ember"])
     ],
     targets: [
@@ -17,12 +18,18 @@ let package = Package(
         .executableTarget(
             name: "Ember",
             dependencies: ["EmberCore"],
-            path: "Sources/Ember"
+            path: "Sources/Ember",
+            linkerSettings: [
+                .linkedFramework("IOKit"),
+                .linkedFramework("CoreGraphics"),
+                .linkedFramework("AppKit"),
+                .linkedFramework("AVFoundation")
+            ]
         ),
         .testTarget(
-            name: "EmberTests",
+            name: "EmberCoreTests",
             dependencies: ["EmberCore"],
-            path: "Tests/EmberTests"
+            path: "Tests/EmberCoreTests"
         )
     ]
 )

@@ -21,24 +21,24 @@ public struct DisplayTarget: Equatable, Codable, Sendable {
     public var brightness: Double
 
     public static let neutral = DisplayTarget(
-        kelvin: ColorMath.maxKelvin,
-        brightness: ColorMath.maxBrightness
+        kelvin: KelvinColorMath.maxKelvin,
+        brightness: KelvinColorMath.maxBrightness
     )
 
-    public init(kelvin: Double, brightness: Double = ColorMath.maxBrightness) {
+    public init(kelvin: Double, brightness: Double = KelvinColorMath.maxBrightness) {
         self.kelvin = kelvin
         self.brightness = brightness
     }
 
     public var clamped: DisplayTarget {
         DisplayTarget(
-            kelvin: ColorMath.clamp(kelvin, min: ColorMath.minKelvin, max: ColorMath.maxKelvin),
-            brightness: ColorMath.clamp(brightness, min: ColorMath.minBrightness, max: ColorMath.maxBrightness)
+            kelvin: KelvinColorMath.clamp(kelvin, min: KelvinColorMath.minKelvin, max: KelvinColorMath.maxKelvin),
+            brightness: KelvinColorMath.clamp(brightness, min: KelvinColorMath.minBrightness, max: KelvinColorMath.maxBrightness)
         )
     }
 
     public var isNeutral: Bool {
-        abs(kelvin - ColorMath.maxKelvin) < 0.5 && abs(brightness - ColorMath.maxBrightness) < 0.001
+        abs(kelvin - KelvinColorMath.maxKelvin) < 0.5 && abs(brightness - KelvinColorMath.maxBrightness) < 0.001
     }
 }
 
@@ -56,7 +56,7 @@ public struct DisplayLUT: Equatable, Sendable {
 }
 
 /// Pure color temperature, LUT generation, and easing math utilities.
-public enum ColorMath {
+public enum KelvinColorMath {
     public static let minKelvin: Double = 1600.0
     public static let maxKelvin: Double = 6500.0
     public static let minBrightness: Double = 0.30
@@ -141,6 +141,14 @@ public enum ColorMath {
         }
     }
 
+    /// C1-smooth Hermite interpolation between `edge0` and `edge1`.
+    public static func smoothstep(edge0: Double, edge1: Double, x: Double) -> Double {
+        let span = edge1 - edge0
+        guard abs(span) > 1e-12 else { return x >= edge1 ? 1.0 : 0.0 }
+        let t = clamp((x - edge0) / span, min: 0.0, max: 1.0)
+        return t * t * (3.0 - 2.0 * t)
+    }
+
     public static func lerp(_ a: Double, _ b: Double, _ t: Double) -> Double {
         a + (b - a) * t
     }
@@ -160,3 +168,5 @@ public enum ColorMath {
         return clamp((138.5177312231 * log(temp - 10.0) - 305.0447927307) / 255.0, min: 0.0, max: 1.0)
     }
 }
+
+public typealias ColorMath = KelvinColorMath

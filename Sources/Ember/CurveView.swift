@@ -137,27 +137,27 @@ struct CurveView: View {
         .padding(.horizontal, 7)
         .padding(.vertical, 3)
         .background(
-            Capsule(style: .continuous)
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
                 .fill(EmberTheme.cardElevated.opacity(0.92))
         )
         .overlay(
-            Capsule(style: .continuous)
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
                 .strokeBorder(EmberTheme.hairline, lineWidth: 0.75)
         )
     }
 
     private func floatingReadout(text: String) -> some View {
         Text(text)
-            .font(.system(size: 9.5, weight: .semibold).monospacedDigit())
+            .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
             .foregroundStyle(EmberTheme.textPrimary)
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 7)
             .padding(.vertical, 3)
             .background(
-                Capsule(style: .continuous)
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
                     .fill(EmberTheme.cardElevated.opacity(0.96))
             )
             .overlay(
-                Capsule(style: .continuous)
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
                     .strokeBorder(EmberTheme.emberAmber.opacity(0.55), lineWidth: 1)
             )
             .shadow(color: .black.opacity(0.4), radius: 4, y: 2)
@@ -199,12 +199,12 @@ struct CurveView: View {
                 let progress = CGFloat(ColorMath.clamp(activeHour / ScheduleCurve.totalNightHours, min: 0.0, max: 1.0))
 
                 ZStack(alignment: .leading) {
-                    Capsule(style: .continuous)
+                    RoundedRectangle(cornerRadius: 2, style: .continuous)
                         .fill(Color.white.opacity(0.08))
                         .frame(height: trackHeight)
 
                     if isScrubbing || currentNightHour != nil {
-                        Capsule(style: .continuous)
+                        RoundedRectangle(cornerRadius: 2, style: .continuous)
                             .fill(
                                 LinearGradient(
                                     colors: [EmberTheme.emberOrange.opacity(0.5), EmberTheme.emberAmber],

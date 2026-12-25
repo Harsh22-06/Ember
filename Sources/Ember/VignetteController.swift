@@ -1,5 +1,6 @@
 import AppKit
 import CoreGraphics
+import EmberCore
 import Foundation
 
 /// Subtle warm darkened radial vignette overlay rendered in a borderless,

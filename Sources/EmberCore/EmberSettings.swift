@@ -48,6 +48,8 @@ public final class EmberSettingsStore {
         static let soundscapeMode = "ember.soundscapeMode"
         static let soundscapeVolume = "ember.soundscapeVolume"
         static let pausedApps = "ember.pausedApps"
+        static let adaptiveModeEnabled = "ember.adaptiveModeEnabled"
+        static let adaptiveStrength = "ember.adaptiveStrength"
     }
 
     private let defaults: UserDefaults
@@ -141,6 +143,28 @@ public final class EmberSettingsStore {
         }
     }
 
+    public var adaptiveModeEnabled: Bool {
+        get {
+            if defaults.object(forKey: Keys.adaptiveModeEnabled) == nil {
+                return true
+            }
+            return defaults.bool(forKey: Keys.adaptiveModeEnabled)
+        }
+        set { defaults.set(newValue, forKey: Keys.adaptiveModeEnabled) }
+    }
+
+    public var adaptiveStrength: AdaptiveStrength {
+        get {
+            guard let raw = defaults.string(forKey: Keys.adaptiveStrength),
+                  let strength = AdaptiveStrength(rawValue: raw)
+            else {
+                return .balanced
+            }
+            return strength
+        }
+        set { defaults.set(newValue.rawValue, forKey: Keys.adaptiveStrength) }
+    }
+
     public func resetToDefaults() {
         isEnabled = true
         selectedPreset = .campfire
@@ -149,5 +173,7 @@ public final class EmberSettingsStore {
         soundscapeMode = .brownNoise
         soundscapeVolume = 0.45
         pausedApps = []
+        adaptiveModeEnabled = true
+        adaptiveStrength = .balanced
     }
 }

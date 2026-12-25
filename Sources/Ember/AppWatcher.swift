@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import EmberCore
 import Foundation
 
 /// Tracks the currently active foreground application (ignoring Ember itself)

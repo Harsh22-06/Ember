@@ -4,12 +4,14 @@ import SwiftUI
 
 struct PopoverView: View {
     @ObservedObject var coordinator: EmberCoordinator
+    @State private var isInspectorExpanded: Bool = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 9) {
             headerSection
             curveSection
-            presetPillsRow
+            presetSegmentedBar
+            adaptiveLightSection
             manualOverrideSection
             pauseButtonsRow
             autoPauseSection
@@ -18,7 +20,7 @@ struct PopoverView: View {
             footerSection
         }
         .padding(14)
-        .frame(width: 344)
+        .frame(width: 352)
         .background(EmberTheme.background.opacity(0.96))
         .preferredColorScheme(.dark)
     }
@@ -28,7 +30,7 @@ struct PopoverView: View {
     private var headerSection: some View {
         HStack(spacing: 8) {
             ZStack {
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
                     .fill(
                         LinearGradient(
                             colors: [EmberTheme.emberOrange, EmberTheme.emberAmber],
@@ -36,10 +38,9 @@ struct PopoverView: View {
                             endPoint: .topTrailing
                         )
                     )
-                    .frame(width: 24, height: 24)
-                    .shadow(color: EmberTheme.emberOrange.opacity(coordinator.isEnabled ? 0.55 : 0.0), radius: 7)
+                    .frame(width: 22, height: 22)
                 Image(systemName: "flame.fill")
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.system(size: 11.5, weight: .bold))
                     .foregroundStyle(.white)
             }
 
@@ -49,20 +50,28 @@ struct PopoverView: View {
 
             Spacer(minLength: 6)
 
-            Text(coordinator.statusText)
-                .font(.system(size: 10.5, weight: .medium).monospacedDigit())
-                .foregroundStyle(coordinator.isEnabled ? EmberTheme.emberAmber : EmberTheme.textSecondary)
-                .lineLimit(1)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(
-                    Capsule(style: .continuous)
-                        .fill(EmberTheme.cardElevated)
-                )
-                .overlay(
-                    Capsule(style: .continuous)
-                        .strokeBorder(coordinator.isEnabled ? EmberTheme.emberOrange.opacity(0.32) : EmberTheme.hairline, lineWidth: 0.75)
-                )
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(coordinator.isEnabled ? EmberTheme.emberOrange : EmberTheme.textMuted)
+                    .frame(width: 5, height: 5)
+                Text(coordinator.statusText)
+                    .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                    .foregroundStyle(coordinator.isEnabled ? EmberTheme.emberAmber : EmberTheme.textSecondary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(EmberTheme.cardElevated)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .strokeBorder(
+                        coordinator.isEnabled ? EmberTheme.emberOrange.opacity(0.28) : EmberTheme.hairline,
+                        lineWidth: 0.75
+                    )
+            )
 
             Toggle("", isOn: $coordinator.isEnabled)
                 .toggleStyle(.switch)
@@ -90,41 +99,157 @@ struct PopoverView: View {
                 coordinator.clearPreview()
             }
         )
-        .emberCard(padding: 10, cornerRadius: 12)
+        .emberCard(padding: 9, cornerRadius: 9)
     }
 
-    // MARK: - Preset Pills
+    // MARK: - Preset Segmented Bar
 
-    private var presetPillsRow: some View {
-        HStack(spacing: 6) {
+    private var presetSegmentedBar: some View {
+        HStack(spacing: 3) {
             ForEach(NightPreset.selectablePresets) { preset in
                 let isSelected = coordinator.selectedPreset == preset
                 Button {
                     coordinator.selectPreset(preset)
                 } label: {
                     Text(preset.pillLabel)
-                        .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
-                        .foregroundStyle(isSelected ? Color.white : EmberTheme.textSecondary)
+                        .font(.system(size: 10.5, weight: isSelected ? .semibold : .medium))
+                        .foregroundStyle(isSelected ? EmberTheme.textPrimary : EmberTheme.textSecondary)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
+                        .padding(.vertical, 5.5)
                         .background(
-                            Capsule(style: .continuous)
-                                .fill(
-                                    isSelected
-                                        ? AnyShapeStyle(EmberTheme.emberGradient)
-                                        : AnyShapeStyle(EmberTheme.card)
-                                )
+                            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                .fill(isSelected ? EmberTheme.cardElevated : Color.clear)
                         )
                         .overlay(
-                            Capsule(style: .continuous)
-                                .strokeBorder(isSelected ? Color.clear : EmberTheme.hairline, lineWidth: 1)
+                            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                .strokeBorder(
+                                    isSelected ? EmberTheme.emberOrange.opacity(0.55) : Color.clear,
+                                    lineWidth: 1
+                                )
                         )
-                        .shadow(color: isSelected ? EmberTheme.emberOrange.opacity(0.35) : .clear, radius: 6, y: 2)
                 }
                 .buttonStyle(.plain)
                 .help(preset.summary)
             }
         }
+        .padding(3)
+        .background(
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .fill(EmberTheme.card)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .strokeBorder(EmberTheme.hairline, lineWidth: 1)
+        )
+    }
+
+    // MARK: - Adaptive Ambient Light & Signal Inspector
+
+    private var adaptiveLightSection: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 8) {
+                Image(systemName: "light.beacon.max")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(coordinator.adaptiveModeEnabled ? EmberTheme.emberAmber : EmberTheme.textMuted)
+                    .frame(width: 18)
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Adaptive Light")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(EmberTheme.textPrimary)
+                    Text(coordinator.sensorStatusNote ?? (coordinator.adaptiveModeEnabled ? "Fuses room lux with circadian curve" : "Pure time-of-day schedule"))
+                        .font(.system(size: 9.5))
+                        .foregroundStyle(EmberTheme.textMuted)
+                        .lineLimit(1)
+                }
+
+                Spacer()
+
+                Toggle("", isOn: $coordinator.adaptiveModeEnabled)
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+                    .controlSize(.mini)
+                    .tint(EmberTheme.emberOrange)
+                    .disabled(!coordinator.isEnabled)
+            }
+
+            if coordinator.adaptiveModeEnabled {
+                HStack(spacing: 3) {
+                    ForEach(AdaptiveStrength.activeStrengths) { strength in
+                        let isSelected = coordinator.adaptiveStrength == strength
+                        Button {
+                            coordinator.adaptiveStrength = strength
+                        } label: {
+                            Text(strength.label)
+                                .font(.system(size: 9.5, weight: isSelected ? .semibold : .medium))
+                                .foregroundStyle(isSelected ? EmberTheme.textPrimary : EmberTheme.textMuted)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 4)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                        .fill(isSelected ? EmberTheme.cardElevated : Color.clear)
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                        .strokeBorder(
+                                            isSelected ? EmberTheme.hairlineStrong : Color.clear,
+                                            lineWidth: 0.75
+                                        )
+                                )
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!coordinator.isEnabled)
+                    }
+                }
+                .padding(2)
+                .background(
+                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        .fill(Color.black.opacity(0.24))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        .strokeBorder(EmberTheme.hairline, lineWidth: 0.75)
+                )
+            }
+
+            Divider()
+                .overlay(EmberTheme.hairline)
+
+            Button {
+                withAnimation(.easeInOut(duration: 0.18)) {
+                    isInspectorExpanded.toggle()
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "waveform.path.ecg")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(isInspectorExpanded ? EmberTheme.emberAmber : EmberTheme.textMuted)
+                    Text("Signal Inspector")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(isInspectorExpanded ? EmberTheme.textPrimary : EmberTheme.textSecondary)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(EmberTheme.textMuted)
+                        .rotationEffect(.degrees(isInspectorExpanded ? 90 : 0))
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if isInspectorExpanded {
+                SignalInspectorView(
+                    history: coordinator.telemetryHistory,
+                    latest: coordinator.latestSnapshot,
+                    spikeSecondsRemaining: coordinator.spikeSecondsRemaining,
+                    onInjectSpike: {
+                        coordinator.injectSpike()
+                    }
+                )
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .emberCard(padding: 9, cornerRadius: 9)
     }
 
     // MARK: - Manual Override Slider
@@ -144,10 +269,14 @@ struct PopoverView: View {
                             .font(.system(size: 9.5, weight: .semibold))
                             .foregroundStyle(EmberTheme.emberAmber)
                             .padding(.horizontal, 6)
-                            .padding(.vertical, 1.5)
+                            .padding(.vertical, 2)
                             .background(
-                                Capsule(style: .continuous)
-                                    .fill(EmberTheme.emberOrange.opacity(0.16))
+                                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                    .fill(EmberTheme.emberOrange.opacity(0.14))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                    .strokeBorder(EmberTheme.emberOrange.opacity(0.35), lineWidth: 0.75)
                             )
                     }
                     .buttonStyle(.plain)
@@ -156,16 +285,16 @@ struct PopoverView: View {
                 Spacer()
 
                 Text("\(Int(coordinator.sliderKelvin.rounded()))K")
-                    .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
                     .foregroundStyle(EmberTheme.textSecondary)
             }
 
             // Inverted mapping so dragging right increases warmth (6500K -> 1600K)
             Slider(
                 value: Binding(
-                    get: { ColorMath.warmthFraction(for: coordinator.sliderKelvin) },
+                    get: { KelvinColorMath.warmthFraction(for: coordinator.sliderKelvin) },
                     set: { frac in
-                        coordinator.setManualOverride(kelvin: ColorMath.kelvin(forWarmthFraction: frac))
+                        coordinator.setManualOverride(kelvin: KelvinColorMath.kelvin(forWarmthFraction: frac))
                     }
                 ),
                 in: 0.0...1.0
@@ -174,7 +303,7 @@ struct PopoverView: View {
             .controlSize(.small)
             .disabled(!coordinator.isEnabled)
         }
-        .emberCard(padding: 10, cornerRadius: 11)
+        .emberCard(padding: 9, cornerRadius: 9)
     }
 
     // MARK: - Pause Controls
@@ -209,13 +338,13 @@ struct PopoverView: View {
             }
             .foregroundStyle(isActive ? EmberTheme.emberAmber : EmberTheme.textPrimary)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 7)
+            .padding(.vertical, 6.5)
             .background(
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(isActive ? EmberTheme.emberOrange.opacity(0.16) : EmberTheme.card)
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(isActive ? EmberTheme.emberOrange.opacity(0.14) : EmberTheme.card)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
                     .strokeBorder(isActive ? EmberTheme.emberOrange.opacity(0.45) : EmberTheme.hairline, lineWidth: 1)
             )
         }
@@ -287,14 +416,14 @@ struct PopoverView: View {
                                 }
                                 .buttonStyle(.plain)
                             }
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2.5)
                             .background(
-                                Capsule(style: .continuous)
+                                RoundedRectangle(cornerRadius: 4, style: .continuous)
                                     .fill(EmberTheme.cardElevated)
                             )
                             .overlay(
-                                Capsule(style: .continuous)
+                                RoundedRectangle(cornerRadius: 4, style: .continuous)
                                     .strokeBorder(EmberTheme.hairline, lineWidth: 0.75)
                             )
                         }
@@ -302,7 +431,7 @@ struct PopoverView: View {
                 }
             }
         }
-        .emberCard(padding: 9, cornerRadius: 11)
+        .emberCard(padding: 9, cornerRadius: 9)
     }
 
     // MARK: - Desk-Lamp Vignette
@@ -312,7 +441,7 @@ struct PopoverView: View {
             Image(systemName: "lamp.desk.fill")
                 .font(.system(size: 12))
                 .foregroundStyle(coordinator.vignetteEnabled ? EmberTheme.emberAmber : EmberTheme.textMuted)
-                .frame(width: 20)
+                .frame(width: 18)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text("Desk-Lamp Vignette")
@@ -335,35 +464,41 @@ struct PopoverView: View {
                 .controlSize(.mini)
                 .tint(EmberTheme.emberOrange)
         }
-        .emberCard(padding: 9, cornerRadius: 11)
+        .emberCard(padding: 9, cornerRadius: 9)
     }
 
     // MARK: - Ambient Soundscape Mini-Bar
 
     private var soundscapeMiniBar: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 7) {
             HStack(spacing: 8) {
                 Button {
                     coordinator.soundscapeEngine.toggle()
                 } label: {
                     ZStack {
-                        Circle()
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
                             .fill(
                                 coordinator.soundscapeEngine.isPlaying
-                                    ? AnyShapeStyle(EmberTheme.emberGradient)
-                                    : AnyShapeStyle(EmberTheme.cardElevated)
+                                    ? EmberTheme.emberOrange
+                                    : EmberTheme.cardElevated
                             )
-                            .frame(width: 26, height: 26)
+                            .frame(width: 24, height: 24)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .strokeBorder(
+                                        coordinator.soundscapeEngine.isPlaying ? EmberTheme.emberAmber.opacity(0.6) : EmberTheme.hairlineStrong,
+                                        lineWidth: 0.75
+                                    )
+                            )
                         Image(systemName: coordinator.soundscapeEngine.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.system(size: 9.5, weight: .bold))
                             .foregroundStyle(coordinator.soundscapeEngine.isPlaying ? .white : EmberTheme.textPrimary)
-                            .offset(x: coordinator.soundscapeEngine.isPlaying ? 0 : 0.7)
+                            .offset(x: coordinator.soundscapeEngine.isPlaying ? 0 : 0.6)
                     }
-                    .shadow(color: coordinator.soundscapeEngine.isPlaying ? EmberTheme.emberOrange.opacity(0.4) : .clear, radius: 5)
                 }
                 .buttonStyle(.plain)
 
-                HStack(spacing: 4) {
+                HStack(spacing: 3) {
                     ForEach(SoundscapeMode.allCases) { mode in
                         let isSelected = coordinator.soundscapeEngine.mode == mode
                         Button {
@@ -379,11 +514,11 @@ struct PopoverView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 4)
                             .background(
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                RoundedRectangle(cornerRadius: 5, style: .continuous)
                                     .fill(isSelected ? EmberTheme.cardElevated : Color.clear)
                             )
                             .overlay(
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                RoundedRectangle(cornerRadius: 5, style: .continuous)
                                     .strokeBorder(isSelected ? EmberTheme.hairlineStrong : Color.clear, lineWidth: 0.75)
                             )
                         }
@@ -410,7 +545,7 @@ struct PopoverView: View {
                     .foregroundStyle(EmberTheme.textMuted)
             }
         }
-        .emberCard(padding: 9, cornerRadius: 11)
+        .emberCard(padding: 9, cornerRadius: 9)
     }
 
     // MARK: - Footer

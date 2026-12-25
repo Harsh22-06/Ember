@@ -14,7 +14,7 @@ public enum NightPreset: String, CaseIterable, Codable, Identifiable, Sendable {
 
     public var id: String { rawValue }
 
-    /// Compact label for preset pills.
+    /// Compact label for preset segments.
     public var pillLabel: String {
         switch self {
         case .campfire: return "Campfire"
@@ -46,28 +46,28 @@ public enum NightPreset: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
-    public var defaultCurve: ScheduleCurve {
+    public var defaultCurve: CircadianCurve {
         switch self {
         case .campfire, .custom:
-            return ScheduleCurve(
+            return CircadianCurve(
                 duskStart: CurveControlPoint(role: .duskStart, nightHour: 2.0, kelvin: 5200, brightness: 1.0),
                 nightPeak: CurveControlPoint(role: .nightPeak, nightHour: 5.5, kelvin: 3200, brightness: 1.0),
                 deepEmber: CurveControlPoint(role: .deepEmber, nightHour: 7.5, kelvin: 2400, brightness: 0.92)
             )
         case .darkroom:
-            return ScheduleCurve(
+            return CircadianCurve(
                 duskStart: CurveControlPoint(role: .duskStart, nightHour: 1.5, kelvin: 4400, brightness: 1.0),
                 nightPeak: CurveControlPoint(role: .nightPeak, nightHour: 4.5, kelvin: 2400, brightness: 0.90),
                 deepEmber: CurveControlPoint(role: .deepEmber, nightHour: 6.5, kelvin: 1600, brightness: 0.72)
             )
         case .lateNightCoder:
-            return ScheduleCurve(
+            return CircadianCurve(
                 duskStart: CurveControlPoint(role: .duskStart, nightHour: 2.5, kelvin: 5400, brightness: 1.0),
                 nightPeak: CurveControlPoint(role: .nightPeak, nightHour: 5.5, kelvin: 3800, brightness: 1.0),
                 deepEmber: CurveControlPoint(role: .deepEmber, nightHour: 7.5, kelvin: 3200, brightness: 1.0)
             )
         case .windDown:
-            return ScheduleCurve(
+            return CircadianCurve(
                 duskStart: CurveControlPoint(role: .duskStart, nightHour: 2.0, kelvin: 4800, brightness: 1.0),
                 nightPeak: CurveControlPoint(role: .nightPeak, nightHour: 5.0, kelvin: 2700, brightness: 0.85),
                 deepEmber: CurveControlPoint(role: .deepEmber, nightHour: 7.0, kelvin: 2000, brightness: 0.50)
@@ -111,7 +111,7 @@ public struct CurveControlPoint: Codable, Equatable, Identifiable, Sendable {
 
 /// Progressive 6 PM – 6 AM color temperature and dimming curve evaluated with
 /// Fritsch-Carlson monotone cubic Hermite interpolation (C1 smooth, exact pass-through, zero overshoot).
-public struct ScheduleCurve: Codable, Equatable, Sendable {
+public struct CircadianCurve: Codable, Equatable, Sendable {
     public static let totalNightHours: Double = 12.0
     public static let minPointSeparation: Double = 0.5
 
@@ -129,7 +129,7 @@ public struct ScheduleCurve: Codable, Equatable, Sendable {
         self.deepEmber = deepEmber
     }
 
-    public static func preset(_ preset: NightPreset) -> ScheduleCurve {
+    public static func preset(_ preset: NightPreset) -> CircadianCurve {
         preset.defaultCurve
     }
 
@@ -147,24 +147,24 @@ public struct ScheduleCurve: Codable, Equatable, Sendable {
 
     /// Updates a control point while clamping Kelvin and preserving strict chronological ordering.
     public mutating func updatePoint(_ role: ControlPointRole, nightHour: Double, kelvin: Double) {
-        let clampedK = ColorMath.clamp(kelvin, min: ColorMath.minKelvin, max: ColorMath.maxKelvin)
+        let clampedK = KelvinColorMath.clamp(kelvin, min: KelvinColorMath.minKelvin, max: KelvinColorMath.maxKelvin)
         let sep = Self.minPointSeparation
 
         switch role {
         case .duskStart:
             let upper = Swift.max(sep, nightPeak.nightHour - sep)
-            duskStart.nightHour = ColorMath.clamp(nightHour, min: sep, max: upper)
+            duskStart.nightHour = KelvinColorMath.clamp(nightHour, min: sep, max: upper)
             duskStart.kelvin = clampedK
 
         case .nightPeak:
             let lower = duskStart.nightHour + sep
             let upper = Swift.max(lower, deepEmber.nightHour - sep)
-            nightPeak.nightHour = ColorMath.clamp(nightHour, min: lower, max: upper)
+            nightPeak.nightHour = KelvinColorMath.clamp(nightHour, min: lower, max: upper)
             nightPeak.kelvin = clampedK
 
         case .deepEmber:
             let lower = nightPeak.nightHour + sep
-            deepEmber.nightHour = ColorMath.clamp(nightHour, min: lower, max: 11.25)
+            deepEmber.nightHour = KelvinColorMath.clamp(nightHour, min: lower, max: 11.25)
             deepEmber.kelvin = clampedK
         }
     }
@@ -194,6 +194,26 @@ public struct ScheduleCurve: Codable, Equatable, Sendable {
         return evaluate(nightHour: nightHour)
     }
 
+    /// Normalized circadian progression `C(t)` in `[0.0, 1.0]` relative to this curve's warmest point.
+    /// Returns `0.0` during daytime and ramps smoothly to `1.0` at deep night for every preset.
+    public func circadianIntensity(nightHour: Double) -> Double {
+        guard nightHour > 0.0 && nightHour < Self.totalNightHours else {
+            return 0.0
+        }
+        let minK = Swift.min(duskStart.kelvin, Swift.min(nightPeak.kelvin, deepEmber.kelvin))
+        let span = Swift.max(1.0, KelvinColorMath.maxKelvin - minK)
+        let currentK = evaluate(nightHour: nightHour).kelvin
+        return KelvinColorMath.clamp((KelvinColorMath.maxKelvin - currentK) / span, min: 0.0, max: 1.0)
+    }
+
+    /// Normalized circadian progression `C(t)` in `[0.0, 1.0]` for a real clock date.
+    public func circadianIntensity(at date: Date, calendar: Calendar = .current) -> Double {
+        guard let nightHour = Self.nightHour(for: date, calendar: calendar) else {
+            return 0.0
+        }
+        return circadianIntensity(nightHour: nightHour)
+    }
+
     /// Maps a date into `0.0..<12.0` for `18:00..<06:00`, or `nil` during daytime (`06:00..<18:00`).
     public static func nightHour(for date: Date, calendar: Calendar = .current) -> Double? {
         let components = calendar.dateComponents([.hour, .minute, .second], from: date)
@@ -213,7 +233,7 @@ public struct ScheduleCurve: Codable, Equatable, Sendable {
 
     /// Formats a `nightHour` (`0.0...12.0`) into a friendly 12-hour clock label such as `"11:30 PM"`.
     public static func formatNightHour(_ nightHour: Double) -> String {
-        let clamped = ColorMath.clamp(nightHour, min: 0.0, max: totalNightHours)
+        let clamped = KelvinColorMath.clamp(nightHour, min: 0.0, max: totalNightHours)
         let totalMinutes = Int((clamped * 60.0).rounded())
         let clockMinutes = (18 * 60 + totalMinutes) % (24 * 60)
         let hour24 = clockMinutes / 60
@@ -247,13 +267,13 @@ public struct ScheduleCurve: Codable, Equatable, Sendable {
 
     private func buildKnots() -> [Knot] {
         var knots: [Knot] = [
-            Knot(x: 0.0, kelvin: ColorMath.maxKelvin, brightness: ColorMath.maxBrightness)
+            Knot(x: 0.0, kelvin: KelvinColorMath.maxKelvin, brightness: KelvinColorMath.maxBrightness)
         ]
 
         // Keep early evening neutral daylight until ~1h before Dusk Start when space allows
         if duskStart.nightHour > 1.25 {
             knots.append(
-                Knot(x: duskStart.nightHour - 1.0, kelvin: ColorMath.maxKelvin, brightness: ColorMath.maxBrightness)
+                Knot(x: duskStart.nightHour - 1.0, kelvin: KelvinColorMath.maxKelvin, brightness: KelvinColorMath.maxBrightness)
             )
         }
 
@@ -266,7 +286,7 @@ public struct ScheduleCurve: Codable, Equatable, Sendable {
             knots.append(Knot(x: 10.5, kelvin: deepEmber.kelvin, brightness: deepEmber.brightness))
         }
 
-        knots.append(Knot(x: Self.totalNightHours, kelvin: ColorMath.maxKelvin, brightness: ColorMath.maxBrightness))
+        knots.append(Knot(x: Self.totalNightHours, kelvin: KelvinColorMath.maxKelvin, brightness: KelvinColorMath.maxBrightness))
         return knots
     }
 
@@ -343,6 +363,8 @@ public struct ScheduleCurve: Codable, Equatable, Sendable {
         let value = h00 * ys[idx] + h10 * h * ms[idx] + h01 * ys[idx + 1] + h11 * h * ms[idx + 1]
         let lower = Swift.min(ys[idx], ys[idx + 1])
         let upper = Swift.max(ys[idx], ys[idx + 1])
-        return ColorMath.clamp(value, min: lower, max: upper)
+        return KelvinColorMath.clamp(value, min: lower, max: upper)
     }
 }
+
+public typealias ScheduleCurve = CircadianCurve

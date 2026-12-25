@@ -18,8 +18,8 @@ if [[ -n "${EMBER_SWIFT_BUILD_FLAGS:-}" ]]; then
     SWIFT_FLAGS=($EMBER_SWIFT_BUILD_FLAGS)
 fi
 
-swift build -c release "${SWIFT_FLAGS[@]}"
-BIN_DIR="$(swift build -c release "${SWIFT_FLAGS[@]}" --show-bin-path)"
+swift build -c release ${SWIFT_FLAGS[@]+"${SWIFT_FLAGS[@]}"}
+BIN_DIR="$(swift build -c release ${SWIFT_FLAGS[@]+"${SWIFT_FLAGS[@]}"} --show-bin-path)"
 BINARY_PATH="$BIN_DIR/$APP_NAME"
 
 if [[ ! -x "$BINARY_PATH" ]]; then
@@ -50,9 +50,9 @@ cat > "$CONTENTS_DIR/Info.plist" << 'EOF'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.0</string>
+    <string>1.1.0</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>2</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>LSUIElement</key>

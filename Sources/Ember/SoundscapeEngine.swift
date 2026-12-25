@@ -1,5 +1,6 @@
 import AVFoundation
 import Combine
+import EmberCore
 import Foundation
 
 /// Lock-free, allocation-free procedural audio DSP core executed on the real-time audio thread.

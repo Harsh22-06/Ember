@@ -12,12 +12,21 @@ Ember replaces Night Shift's single flat tint with a smooth evening-to-late-nigh
 
 ## Highlights
 
+- **Adaptive ambient-light sensor fusion** — Reads live Apple Silicon ALS telemetry (`IOHIDEventService` / `CurrentLux`) via `IOKit` with zero Mach-port leaks, clamshell detection, legacy Intel `AppleLMUController` fallback, and energy-first 1 Hz polling that suspends on display sleep or screen lock.
+- **Real-time signal processing pipeline** — Combines Weber-Fechner logarithmic lux normalization, a 1D Kalman estimator, asymmetric EMA smoothing (`~8s` darkening vs `~18s` brightening), and a `35K` hysteresis deadband to eliminate flicker from transient light spikes.
+- **Collapsible Signal Inspector** — Expandable live telemetry drawer featuring a dual-trace SwiftUI `Canvas` sparkline (raw vs filtered lux), a 2×3 monospaced metrics grid, and an **Inject Spike** simulator.
 - **Multi-display 60fps color engine** — Syncs built-in and external monitors via CoreGraphics LUTs, enforces a 30% minimum brightness safety floor, and restores ColorSync cleanly on quit, pause, sleep, or signals.
 - **Interactive 6 PM – 6 AM curve** — Drag `Dusk Start`, `Night Peak`, and `Deep Ember` points directly on the graph, or scrub the timeline for live **Time-Travel Preview**.
 - **Four curated presets** — One-click switching tailored to how you spend your night.
 - **Desk-Lamp Vignette** — Optional click-through warm edge shading (capped at 35% opacity) that deepens with the night.
 - **App-aware auto-pause** — Fades back to `6500K` for whitelisted apps (video, games, design) and glides back when you switch away.
 - **Procedural ambient audio** — Zero-asset `AVAudioEngine` soundscapes: *Brown Noise*, *Soft Rain*, and *Hearth Crackle*.
+
+## Architecture
+
+- **`EmberCore`** (pure Swift, `Foundation` only) — `ClockProvider`, `AmbientLightProvider`, `DisplayDriver`, `KelvinColorMath`, `CircadianCurve`, `LuxSignalFilter`, `CircadianFusionEngine`, `FusionTelemetrySnapshot`, and `RingBuffer`.
+- **`Ember`** (macOS app) — `IOKitAmbientLightSensor`, `CoreGraphicsDisplayDriver`, `SystemClock`, `DisplayLifecycleObserver`, SwiftUI menu bar popover, and `SignalInspectorView`.
+- **`EmberCoreTests`** — Deterministic unit tests and a 24-hour virtual-clock simulation using injected mocks.
 
 ## Presets
 

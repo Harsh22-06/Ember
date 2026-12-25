@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// Dark minimalist Raycast × Braun palette and shared styling primitives.
+/// Dark minimalist Raycast × Braun instrument palette and shared styling primitives.
 enum EmberTheme {
     static let background = Color(red: 0x12 / 255.0, green: 0x12 / 255.0, blue: 0x14 / 255.0)
-    static let card = Color(red: 0x1A / 255.0, green: 0x1A / 255.0, blue: 0x1E / 255.0)
+    static let card = Color(red: 0x19 / 255.0, green: 0x19 / 255.0, blue: 0x1D / 255.0)
     static let cardElevated = Color(red: 0x22 / 255.0, green: 0x22 / 255.0, blue: 0x27 / 255.0)
     static let hairline = Color.white.opacity(0.08)
-    static let hairlineStrong = Color.white.opacity(0.14)
+    static let hairlineStrong = Color.white.opacity(0.16)
 
     static let textPrimary = Color(red: 0xF3 / 255.0, green: 0xF3 / 255.0, blue: 0xF6 / 255.0)
     static let textSecondary = Color(red: 0x8E / 255.0, green: 0x8E / 255.0, blue: 0x98 / 255.0)
@@ -22,7 +22,7 @@ enum EmberTheme {
         endPoint: .trailing
     )
 
-    static func cardStyle<V: View>(_ content: V, padding: CGFloat = 10, cornerRadius: CGFloat = 12) -> some View {
+    static func cardStyle<V: View>(_ content: V, padding: CGFloat = 10, cornerRadius: CGFloat = 9) -> some View {
         content
             .padding(padding)
             .background(
@@ -37,7 +37,7 @@ enum EmberTheme {
 }
 
 extension View {
-    func emberCard(padding: CGFloat = 10, cornerRadius: CGFloat = 12) -> some View {
+    func emberCard(padding: CGFloat = 10, cornerRadius: CGFloat = 9) -> some View {
         EmberTheme.cardStyle(self, padding: padding, cornerRadius: cornerRadius)
     }
 }
