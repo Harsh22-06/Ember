@@ -39,7 +39,7 @@ Ember replaces Night Shift's single flat tint with a smooth evening-to-late-nigh
 
 ## Install
 
-1. Download **`Ember-1.0.0-macOS-arm64.zip`** from [Releases](https://github.com/Harsh22-06/Ember/releases/latest).
+1. Download **`Ember-1.1.0-macOS-arm64.zip`** from [Releases](https://github.com/Harsh22-06/Ember/releases/latest).
 2. Unzip and move **`Ember.app`** to `/Applications`.
 3. Launch Ember—look for the flame icon in your menu bar.
 
